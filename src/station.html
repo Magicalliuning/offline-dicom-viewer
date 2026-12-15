@@ -1,0 +1,323 @@
+<section id="station" hidden>
+  <div id="tools">
+    <div class="segmented"><button id="mpr" aria-pressed="true">三平面 + 3D</button><button id="compare">前后对照</button><button id="reformatOpen">重建</button></div>
+    <div class="segmented" id="modes">
+      <button data-mode="point" title="定位 (Q)" aria-pressed="true">定位</button><button data-mode="pan" title="平移 (P)">✥ 平移</button>
+      <button data-mode="window" title="调窗 (W)">◐ 调窗</button><button data-mode="ruler" title="拖动测距 (D)">↗ 测距</button><button data-mode="roi" title="拖出矩形选区 (R)">▧ ROI</button>
+    </div>
+    <button id="undo" title="撤销标注 (Ctrl / ⌘ Z)">↶ 撤销</button><button id="redo" title="重做标注">↷ 重做</button><button id="addKey" title="记录当前位置 (K)">☆ 关键图</button><button id="toggleX" aria-pressed="true">十字线</button>
+    <button id="resetView">复位</button><button id="saveImage" title="仅导出当前视窗图像及叠加，确认无身份信息后使用">导出 PNG</button>
+    <button id="back2d">逐层阅片</button>
+  </div>
+  <div class="workspace">
+   <div id="tiles"></div>
+   <aside id="console">
+    <div id="netBanner" hidden role="status"></div><div id="tabs"><button data-tab="display" aria-pressed="true">显示</button><button data-tab="follow">随访</button><button data-tab="organs">器官</button><button data-tab="vessel">血管</button><button data-tab="annot">标注</button><button data-tab="model">建模</button><button data-tab="share">交接</button></div>
+    <div class="group"><div class="microlabel" id="sourceTitle"></div><div id="dimensions"></div><div id="scaleInfo"></div><div id="oblique"></div></div>
+    <section class="group" id="studioPanel" hidden>
+     <h4>三维观察 <small id="source3"></small></h4>
+     <div class="toolgrid" id="shapeRow"><button id="shapeSmooth" aria-pressed="true">平滑曲面</button><button id="shapeGrid" aria-pressed="false">体素边界</button></div>
+     <div id="volRow">
+      <select id="volumePreset" aria-label="原始 CT 容积预设"><option value="vr">骨与高密度</option><option value="vrAngio">增强血管与骨</option><option value="vrSoft">软组织</option></select>
+      <label>偏移<input id="huShift" type="range" min="-150" max="240" step="5" value="0"><output id="huOut">0 HU</output></label>
+      <label>密度<input id="density" type="range" min="10" max="300" value="100"><output id="denOut"></output></label>
+     </div>
+     <div class="toolgrid"><button id="zoomTarget">聚焦十字点</button><button id="home3">全景复位</button></div>
+     <button id="rawVolume">同角度查看原始 CT 容积</button>
+     <button id="backModel">同角度返回器官</button>
+     <details id="studioDetails"><summary>光照、视角与剖切</summary>
+      <div class="studioTools">
+       <label id="keyLight">光源<input id="lightAngle" type="range" min="0" max="360" step="5" value="320"><output id="lightOut"></output></label>
+       <label id="shadeLevel">明暗<input id="shadows" type="range" min="0" max="175" value="100" step="5"><output id="shadeOut"></output></label>
+       <label id="qualityLine"><input type="checkbox" id="fineRay">精细采样 · 停稳后绘制</label>
+       <div class="face17"><button data-look="0">前</button><button data-look="180">后</button><button data-look="90">左</button><button data-look="-90">右</button><button data-look="0" data-pitch="90">上</button><button data-look="0" data-pitch="-90">下</button></div>
+       <select id="cutAxis" aria-label="沿原网格剖切"><option value="1+">从前向后</option><option value="1-">从后向前</option><option value="0+">从右向左</option><option value="0-">从左向右</option><option value="2-">从上向下</option><option value="2+">从下向上</option></select>
+       <div class="toolgrid"><button id="cutHere">切到十字点</button><button id="cutBack">撤销剖切</button></div>
+       <label id="cutDepth">剖切<input id="cutIndex" type="range" min="1" max="2" value="1"><output id="cutOut"></output></label>
+       <button id="cutOff">清除剖切</button>
+       <div class="hint">左键旋转，右键平移，滚轮缩放。Shift 点击反查。剖切沿显示网格，仅影响三维，不改修订和导出。斜位方向为近似。</div>
+      </div>
+     </details>
+     <div id="gridReadout" class="hint"></div>
+    </section>
+    <section id="followPanel" hidden>
+     <div class="group">
+      <h4>两次检查 <small>前次为定位基准</small></h4>
+      <div id="pairInfo" class="hint"></div>
+      <button id="followImport">选择后次检查</button><input id="followFiles" type="file" multiple hidden>
+      <button id="switchScan" hidden>查看后次原生分割</button>
+     </div>
+     <div id="fusionControls" hidden>
+      <div class="group">
+       <h4>配准与融合 <small>刚体 / 局部</small></h4>
+       <select id="fusionAxis" aria-label="随访切面"><option>轴位</option><option>冠状</option><option>矢状</option></select>
+       <select id="fusionMode" aria-label="融合方式"><option value="color">双色 · 前次青 / 后次红</option><option value="blend">透明混合</option><option value="checker">棋盘格</option><option value="wipe">卷帘对照</option><option value="delta">强度差 · 橙增蓝减</option></select>
+       <label>后次权重 / 分界<input id="mix" type="range" value="50" min="0" max="100"><output id="mixOut"></output></label>
+       <div class="toolgrid"><button id="fusionLung">肺窗</button><button id="fusionSoft">纵隔窗</button></div>
+       <div class="hint" id="matchStats"></div>
+       <div class="toolgrid"><button id="fitLocal">局部形变</button><button id="unwarp" disabled>仅用刚体</button></div>
+       <div class="hint" id="localStats">形变仅供目视对照，可能掩盖真实变化。请同时看原片。</div>
+       <div id="pairedRegions" hidden>
+        <select id="pairedLabel" aria-label="对照两次原始预测轮廓"></select>
+        <div id="pairedHint" class="hint"></div>
+       </div>
+       <div class="hint">左下仅对齐视野中心，右下使用配准。斜纹为无有效对应。测量与标注均基于前次原片。</div>
+      </div>
+      <div class="group">
+       <h4>手动微调 <small>L / P / S</small></h4>
+       <div id="tweaks"></div>
+       <div class="toolgrid"><button id="restoreRigid">还原自动</button><button id="exportRigid">导出变换</button></div>
+       <div class="hint">刚体不能补偿呼吸形变。请复核骨性标志和局部边缘，颜色不代表病情变化。</div>
+      </div>
+     </div>
+    </section>
+    <section id="organsPanel" hidden>
+     <div class="group" id="presentation" hidden>
+      <h4>切面 <small id="planeNote">灰阶原片</small></h4>
+      <div id="planeModes" class="switch16" role="group" aria-label="切面叠加">
+       <button id="planeRaw" data-plane="raw" aria-pressed="true">原片</button><button id="planeEdge" data-plane="edge" aria-pressed="false">轮廓</button><button id="planeWash" data-plane="wash" aria-pressed="false">淡填充</button>
+      </div>
+      <div id="washControl" class="pair" hidden><label>填充强度<input id="organOpacity" type="range" min="0" max="40" value="15"></label><output id="washOut">15%</output></div>
+      <h4>三维 <small id="shownCount"></small></h4>
+      <div class="switch16" role="group" aria-label="三维显示">
+       <button id="matNeutral" data-material="neutral" aria-pressed="true">素色</button><button id="matReveal" data-material="reveal" aria-pressed="false">透视选中</button><button id="matColors" data-material="colors" aria-pressed="false">分类色</button>
+      </div>
+      <div class="pair" id="contextControl" hidden><label>其余结构<input id="contextLevel" type="range" min="0" max="80" value="22"></label><output id="contextOut">22%</output></div>
+      <div id="structureFocus"><span>当前</span><strong id="focusName"></strong><button id="soloRegion">单看</button></div>
+      <div class="toolgrid"><button id="allOn">全部显示</button><button id="allOff">全部隐藏</button></div>
+      <div id="tissueSets" class="toolgrid" hidden><button id="showBone">骨骼</button><button id="showSoft">隐藏骨骼</button><button id="showLungs">肺叶</button><button id="showArtery">只看动脉</button></div>
+      <div class="toolgrid"><button id="hideRegion">隐藏当前</button><button id="undoVisibility" disabled>还原显示</button></div>
+      <div class="hint" id="viewGuide"></div>
+       <input type="text" id="organFilter" placeholder="查找结构名称或编号" aria-label="查找结构名称或编号" autocomplete="off" maxlength="42"><div id="noRegion" hidden>没有匹配结构</div>
+       <div id="organRows"></div>
+
+     </div>
+     <div class="group" hidden>
+      <h4>本机 CT 分割 <small>297 · CPU</small></h4>
+      <div class="hint">仅限常规成人躯干 HU CT，需逐层复核。薄小结构可能漏分。重算会替换当前多标签显示。</div>
+      <div class="toolgrid"><button id="netQuick" class="primary">自动建模</button><button id="netFine">3 mm 分块</button></div>
+      <div class="hint" id="netReport" role="status"></div><button id="netCancel" hidden>取消本次推理</button>
+      <div id="netActions" hidden>
+
+       <button id="openTree">查看自动血管树</button><div class="hint" id="treeNote"></div>
+      </div>
+     </div>
+     <div class="group">
+      <h4>多结构分割 <small id="structureOrigin"></small></h4>
+      <div id="organNotice" class="hint"></div>
+      <div class="toolgrid"><button id="loadOrgans">导入多标签</button><button id="autoAir">双肺含气区</button></div>
+      <input id="organFile" type="file" accept=".nii,.gz" hidden>
+      <button id="resetOrganMap" hidden>恢复病例原始预测</button>
+      <div id="structureActions" hidden>
+       <div class="toolgrid"><button id="toEdit">修订选中项</button><button id="stlOrgan">选中项 STL</button></div>
+       <button id="smoothOrgan">选中项 · 平滑 STL 示意</button>
+       <button id="allLabels">全部标签 NIfTI</button>
+       <button id="modelSet">勾选结构 · 分件 STL 包</button>
+      </div>
+      <div class="hint">勾选控制三维与分件导出。点名称定位，切面仅标出选中项。体积按本次原生网格计算，截断结构只计扫描内部分。</div>
+     </div>
+     <div class="group" hidden>
+      <h4>胸部 CT 单层复核 <small>实验</small></h4>
+      <div class="hint">仅用于已选定的胸部轴位，最多列 3 个待看位置。即使正常也可能有提示，不能排除病变或评估风险。</div>
+      <button id="spotRun">在当前轴位找候选点</button>
+      <div id="spotRows"></div>
+      <div class="hint" role="status" id="spotInfo"></div>
+      <label id="spotLayer" hidden><input type="checkbox" id="spotVisible">显示候选点</label><div class="toolgrid" id="spotActions" hidden><button id="spotHide">清除提示</button><button id="spotSave">导出沟通清单</button></div>
+     </div>
+     <div class="group">
+      <h4>合入建模层 <small>保护其他标签</small></h4>
+      <label>写入标签编号 1–255<input id="mergeId" type="number" min="1" max="255" step="1" value="1"></label>
+      <div class="toolgrid"><button id="mergeLabel">应用修订</button><button id="undoLabel">撤销合入</button></div>
+      <div class="hint">在「建模」用种子、画笔或补间生成二值层，再选择编号合入。多标签需单独导出，IVR 仅保存当前修订层。</div>
+     </div>
+    </section>
+    <section id="vesselPanel" hidden>
+     <div class="group" id="branches" hidden>
+      <h4>动脉路径 <small>按连续段</small></h4>
+      <select id="branch" aria-label="按动脉选择路径"></select>
+      <div class="hint" id="joins"></div>
+      <button id="showSelectedPath">定位此段</button>
+      <button id="wholeTree">返回动脉三维总览</button>
+     </div>
+     <div class="group">
+      <h4>血管追踪 <small>增强 CT · 点引导</small></h4>
+      <button id="vesselDemo" class="primary" hidden>演示 · 追踪主动脉</button>
+      <div class="hint">先在三平面定位管腔内起点与终点，依次加入。可增加途经点约束分支。更改参数后请重新追踪。</div>
+      <div class="pair"><label>下限<input type="number" id="vLo" value="200"></label><label>上限 HU<input type="number" id="vHi" value="510"></label></div>
+      <div class="toolgrid"><button id="vAdd">加入十字点</button><button id="vBack">撤回一点</button></div>
+      <div id="anchors" class="hint"></div>
+      <div class="toolgrid"><button id="traceV">追踪</button><button id="clearV">清空路径</button></div>
+      <div id="traceInfo" class="hint"></div>
+     </div>
+     <div class="group" id="vResult" hidden>
+      <select id="vesselOverlay" aria-label="血管切面辅助"><option value="raw">切面 · 灰阶原片</option><option value="line">切面 · 路径点</option><option value="edge">切面 · 轮廓和路径点</option></select>
+      <h4>沿线复核 <small id="pathLength"></small></h4>
+      <input type="range" id="vIndex" min="0" value="0" aria-label="定位至路径节点">
+      <div class="toolgrid"><button id="showTube">三维管段</button><button id="showCPR">双向展开</button></div>
+      <div class="toolgrid"><button id="vCsv">路径 CSV</button><button id="vSTL">管段 STL</button></div><button id="smoothTube">管段 · 平滑 STL 示意</button>
+      <button id="editTube">送入建模层修订</button>
+      <div class="hint">按需打开橙色估计轮廓和黄色路径点。请核对原片，勿用于测量管径、狭窄或手术规划。</div>
+     </div>
+    </section>
+    <section id="displayPanel">
+    <div class="group">
+     <h4>显示 <small id="unit"></small></h4>
+     <div id="presets"><button id="original">原窗</button><button data-preset="1500,-550">肺窗</button><button data-preset="400,40">软组织</button><button data-preset="1800,450">骨窗</button><button data-preset="80,40">脑窗</button></div>
+     <div class="pair"><label>宽<input id="ww" type="number" step="any"></label><label>位<input id="wc" type="number" step="any"></label></div>
+     <div class="pair"><label>缩放<input type="range" min="60" max="700" step="10" id="mag" value="100"></label><output id="magOut">100%</output></div>
+    </div>
+    <div class="group review" id="reviewGroup">
+     <h4>科研对照 <small id="tagSource"></small></h4>
+     <select id="overlay" aria-label="叠加图层"></select>
+     <div class="pair" id="alphaRow"><label>透明混合<input type="range" min="0" max="100" value="52" id="alpha"></label><output id="alphaOut"></output></div>
+     <div id="organGroup" hidden>
+      <select id="organ" aria-label="结构"><option value="1">左肺</option><option value="2">右肺</option><option value="4">食管</option></select>
+      <select id="algorithm" aria-label="对比方案"><option value="291">模型 291 与人工</option><option value="split">分侧连通法与人工</option><option value="change">两种方法的得失</option></select>
+      <div id="scores"></div>
+      <button id="jump">定位差异最多的轴位层</button>
+     </div>
+     <div class="pair" id="loadRow"><button id="addResult" title="同一病例、同空间的 NIfTI 图像">载入处理图</button><button id="addMask">载入分割</button></div>
+     <button id="addManual" hidden>载入人工标注</button>
+     <div id="customGroup" hidden>
+      <select id="classId" aria-label="标签值"></select>
+      <div id="customScore"></div>
+      <button id="customJump">定位差异层</button>
+      <button id="clearManual">卸下人工标注</button>
+     </div>
+     <div id="importNote"></div>
+     <input type="file" id="analysis" hidden accept=".nii,.gz">
+     <div id="colors"></div>
+    </div>
+    <div class="group" id="renderGroup">
+      <h4>三维 <small>拖动旋转</small></h4>
+      <select id="surface" aria-label="三维重建方式"><option value="iso">等值面</option><option value="mip">最大强度投影</option><option value="seg">分割表面</option><option value="vr">CT 容积再现 · 骨</option><option value="vrAngio">CT 容积再现 · 增强血管与骨</option><option value="vrSoft">CT 容积再现 · 软组织</option></select>
+      <label id="singleRow" hidden><input id="single" type="checkbox">只显示选中器官</label>
+      <div class="pair" id="thRow"><label>阈值<input id="threshold" type="range" min="-950" max="1500" value="300"></label><output id="thOut"></output></div>
+      <label>前切<input id="clip" type="range" min="0" max="95" value="0"></label>
+    </div>
+    <div class="group">
+     <h4>三维隐藏 <small>不改变原始数据</small></h4>
+     <button id="noTable">尝试隐藏分离床板</button>
+     <label>球形半径 mm<input type="number" min="1" max="50" value="12" id="ballSize"></label>
+     <button id="excludeBall">隐藏十字线周围</button>
+     <div class="toolgrid"><button id="undoExclude">撤销隐藏</button><button id="clearExclude">恢复全部</button></div>
+     <div id="maskNote" class="hint">Shift 点击三维定位。仅影响三维显示，导出模型不变。</div>
+    </div>
+    </section>
+    <section id="reformatPanel" hidden>
+      <div class="group">
+       <h4>三平面厚层 <small>原片强度</small></h4>
+       <select id="slabMode" aria-label="厚层投影"><option value="single">单层原图及叠加</option><option value="max">最大密度 · MIP</option><option value="min">最小密度 · MinIP</option><option value="mean">平均密度 · AIP</option></select>
+       <label>目标厚度<input type="range" id="slabMm" min="1" max="60" value="12"><output id="slabOut"></output></label>
+       <div class="hint" id="slabHint"></div>
+      </div>
+      <div class="group">
+       <h4>第四视窗 <small>点击反查位置</small></h4>
+       <select id="fourth" aria-label="第四视窗"><option value="ray">三维重建</option><option value="oblique">双斜位 MPR</option><option value="curve">手动曲面重建 · CPR</option></select>
+       <div id="angulators" hidden>
+        <label>旋转<input type="range" id="azimuth" min="-180" max="180" value="0"><output id="azOut"></output></label>
+        <label>倾角<input type="range" id="tilt" min="-90" max="90" value="45"><output id="tiltOut"></output></label>
+        <div class="hint">斜面穿过十字线。拖动第四窗改变角度，滚轮缩放。</div>
+       </div>
+       <div id="curveControls" hidden>
+        <div class="toolgrid"><button id="pathAdd">加入十字点</button><button id="pathUndo">撤回一点</button></div>
+        <button id="pathReset">清空路径</button>
+        <div class="hint" id="pathInfo"></div>
+       </div>
+       <div id="rayControls">
+        <div class="hint">CT 容积再现使用示意色彩。旋转或缩放时降采样。</div>
+        <select id="rayStyle" aria-label="渲染预设"></select>
+        <div class="hint">拖动旋转，滚轮缩放。按住 Shift 点击三维图，将估计位置传至三平面。</div>
+       </div>
+      </div>
+      <div class="group">
+       <h4>三维裁剪框 <small>不更改原片</small></h4>
+       <div class="toolgrid"><button id="cornerA">设起点</button><button id="cornerB">设终点</button></div><button id="cropClear">恢复全范围</button>
+       <div class="hint" id="cropInfo"></div>
+      </div>
+    </section>
+    <section id="annotPanel" hidden>
+     <div class="group">
+      <h4>标注工具 <small>原片保持不变</small></h4>
+      <div class="toolgrid">
+       <button data-mode="ruler">↗ 测距</button><button data-mode="angle">∠ 角度</button>
+       <button data-mode="roi">▭ 框选</button><button data-mode="oval">◯ 椭圆</button>
+       <button data-mode="free">✎ 勾画</button><button data-mode="arrow">➜ 箭头</button>
+       <button data-mode="text">T 文字</button><button data-mode="edit">✥ 调整</button>
+      </div>
+      <div id="guideMark" class="hint"></div>
+      <label><input id="visibleMarks" type="checkbox" checked>显示标注</label>
+     </div>
+     <div class="group">
+      <h4 id="editTitle">当前标注</h4>
+      <input id="markName" type="text" placeholder="部位或说明，不填身份信息" autocomplete="off" maxlength="60">
+      <div class="toolgrid"><button id="renameMark">保存说明</button><button id="deleteMark">删除选中</button></div>
+      <button id="makeShape">将选区填入建模层</button>
+     </div>
+     <div class="group" id="notes"><h4>标注及关键图 <small id="numMarks"></small></h4>
+      <div id="record"></div><button id="saveData" hidden>导出测量 CSV</button></div>
+    </section>
+    <section id="modelPanel" hidden>
+     <div class="group">
+      <h4>独立建模层 <small>二值分割</small></h4>
+      <select id="seedSelect" aria-label="建模来源"></select>
+      <button id="takeMask">复制到建模层</button>
+      <div class="hint">复制后独立修改。可从标注页把框选、椭圆或勾画区域填入当前切层。</div>
+     </div>
+     <div class="group">
+      <h4>区域提取 <small id="extractUnit"></small></h4>
+      <div class="pair"><label>下限<input type="number" step="any" aria-label="强度下限" id="growLow"></label><label>上限<input type="number" step="any" aria-label="强度上限" id="growHigh"></label></div>
+      <div class="toolgrid"><button id="grow">种子生长</button><button id="thresholdMask">范围内全选</button><button id="keep">仅留连通区</button><button id="cut">去掉连通区</button></div>
+      <div id="seedInfo" class="hint"></div>
+      <div class="toolgrid"><button id="trimOuter">仅留框内</button><button id="trimInner">删除框内</button></div>
+      <button id="histogram">统计修订层强度</button><div id="histOut" class="hint"></div><canvas id="histPlot" width="320" height="72" hidden></canvas>
+     </div>
+     <div class="group">
+      <h4>两层轮廓补间 <small>估计区域</small></h4>
+      <select id="contourA" aria-label="起始选区"></select>
+      <select id="contourB" aria-label="结束选区"></select>
+      <button id="fillBetween">生成两层之间的区域</button>
+      <div class="hint">从「标注」选择同一方向、不同层的两个闭合区域。按距离场插值，不识别解剖边界。生成后逐层复核。</div>
+     </div>
+     <div class="group">
+      <h4>逐层修订 <small id="diameter"></small></h4>
+      <div class="toolgrid"><button data-mode="brush">＋ 画笔</button><button data-mode="erase">− 擦除</button></div>
+      <label>直径<input type="range" id="brushSize" min="1" max="40" value="8"></label>
+      <div class="toolgrid"><button id="undoPaint">撤销笔画</button><button id="redoPaint">重做笔画</button></div>
+      <label><input type="checkbox" id="visibleDraft">显示修订与三维表面</label>
+      <div id="meshInfo"></div><button id="goDraft">居中查看修订</button>
+     </div>
+     <div class="group"><h4>导出修订</h4><button id="saveLabel">分割 · NIfTI</button><button id="saveSTL">体素边界 · STL</button><button id="smoothDraft">平滑曲面 · STL 示意</button>
+      <div class="hint">体素边界网格，坐标按 LPS 毫米。未平滑、未做打印或手术规划验证。</div>
+     </div>
+     <div class="group" id="segTools">
+      <h4>DICOM SEG <small>单个二值区域</small></h4>
+      <div class="toolgrid"><button id="saveSeg">导出 SEG</button><button id="openSeg">读取 SEG</button></div>
+      <input id="segFile" hidden type="file">
+      <div id="netSeg"><button id="sendSeg">回传修订</button> <button id="listSeg">查院端 SEG</button>
+       <select hidden id="segList" aria-label="待调取的 SEG 序列"></select><button id="fetchSeg" hidden>调入所选 SEG</button></div>
+      <div class="hint">仅支持原序列逐帧对应的研究格式。导出含研究代号和来源 UID。需核实去标识。</div>
+     </div>
+    </section>
+    <section id="sharePanel" hidden>
+     <div class="group">
+      <h4>阅片记录 <small id="readingPhase"></small></h4>
+      <div id="readingStats"></div>
+      <textarea id="report" rows="4" maxlength="2000" placeholder="阅片备注，仅填写去标识内容" spellcheck="false"></textarea>
+      <button id="saveReview" class="primary">保存阅片进度</button>
+      <button id="restoreReview">恢复进度并编辑</button><input hidden type="file" id="reviewFile" accept=".ivr">
+      <button id="logRead">导出时间及操作 CSV</button>
+      <div class="hint">进度包包含标注、计时、备注和修订层。重新打开同一原始序列后恢复。外部对照图需单独载入。包未加密，请在受控环境内保存。</div>
+     </div>
+     <div class="group"><h4>院端传图</h4><button id="sendSource">传原序列至 PACS</button>
+      <div id="connectHint" class="hint">仅支持来自 DICOM 的完整原序列。请在同源 HTTPS 院端部署下使用。</div>
+     </div>
+    </section>
+   </aside>
+  </div>
+  <div class="rail"><button id="cine" title="沿当前平面逐层播放">▶ 播放</button><select id="speed" aria-label="播放帧率"><option>4</option><option selected>8</option><option>12</option><option>20</option></select><small>帧/秒</small>
+   <button id="sliceBack">‹</button><input type="range" id="plane" aria-label="当前切层" min="1" value="1"><button id="sliceNext">›</button><output id="count"></output><button id="hold">按住看原片</button></div>
+  <div class="telemetry"><span id="sample"></span><output id="coords"></output></div>
+</section>
+<div id="wait" hidden><div><span id="waitText"></span><button id="cancelWork">取消</button></div></div>
+<input type="file" id="nii" hidden accept=".nii,.gz">

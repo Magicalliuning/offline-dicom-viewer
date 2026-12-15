@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-__HASH__' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; worker-src blob:; connect-src 'self'; img-src data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>影像阅片 · CT / MR 三维科研工作台</title><style>__STYLE__</style></head>
+<body>
+<header><div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11V4h7m12 0h7v7m0 10v7h-7m-12 0H3v-7"/><circle cx="16" cy="16" r="8"/><path d="M16 6v6m0 8v6M6 16h6m8 0h6"/></svg><h1>影像阅片</h1><span>DICOM　0.0.1</span></div>
+<div class="topright"><div id="clockBar" hidden><output id="elapsed">00:00:00</output><button id="pauseRead">暂停</button><button id="finishRead">完成阅片</button></div><span class="local" id="netState">● 仅本机</span><span class="warn">科研专用 · 不用于诊断</span><button id="mediaDetails" hidden>导入核对</button><button id="centerOpen">影像清单</button><button id="help">使用说明</button><button id="clear" hidden>清空</button></div></header>
+<input id="files" type="file" multiple hidden><input id="folder" type="file" webkitdirectory multiple hidden>
+<main>
+<section id="welcome">
+<div class="intro"><div class="eyebrow">DICOM &nbsp; / &nbsp; NIfTI</div><h2>打开影像检查</h2>
+<p>在本机查看 CT、MR、DR 和超声等影像。进入「三平面 · 3D」即可计时、框选、修订分割和保存进度。</p>
+<label class="permit"><input type="checkbox" id="consent">我已核对文件去标识，画面内没有姓名、编号等烧录文字</label>
+<input type="checkbox" id="autoCT" hidden disabled><div class="actions"><button id="openFolder" class="primary" disabled>DICOM 文件夹</button><button id="openFiles" disabled>文件 / ZIP</button><button id="openNii" disabled>NIfTI</button><button id="pacsOpen">院端调片</button></div>
+<p class="small" id="tip">整盘文件夹、DICOM ZIP 或多选文件。二维片在影像清单打开。</p></div>
+<div class="guide"><div class="eyebrow">DICOM &nbsp; / &nbsp; 本机阅片</div>
+<h3>先核对原片</h3><p>选择同一次检查的去标识影像。在「导入核对」查看层数、尺寸和拒读提示。影像清单可并排调阅和追加序列。</p>
+<h3>三平面与三维</h3><p>打开连续的 CT 或 MR 序列，进入「三平面 · 3D」。双击可放大单窗，按住空格可暂时隐藏标注。</p>
+<div class="note">不含病例和 AI 权重。请使用已授权、已去标识的文件。仅供工程验证，不用于诊断。</div>
+</div></section>
+__STATION__
+<dialog id="pacsDialog">
+ <button id="pacsClose" class="closeDialog">关闭</button><h2 id="pacsTitle">院端调片</h2>
+ <p id="pacsHost"></p>
+ <div id="pacsControls" hidden>
+  <p class="warn">仅可访问院方授权的去标识测试库。请核对目标网关及检查标识。</p>
+  <label><input id="pacsPermit" type="checkbox">我有权处理此序列，已核对去标识和目标环境</label>
+  <div id="queryPanel">
+   <label>检查 UID <input type="text" id="studyUID" maxlength="64" autocomplete="off" placeholder="Study Instance UID"></label>
+   <button id="pacsFind">查询序列</button>
+   <select id="pacsRows" aria-label="可用序列"></select>
+   <button id="pacsGet" disabled>调取整组</button>
+  </div>
+  <div id="storePanel">
+   <p id="sendSummary"></p><p class="warn">回传原始 DICOM 文件，包括文件头和私有字段。标注、建模及显示改动不写入原片。提交后可能无法撤回。</p>
+   <button id="pacsSend">核对并提交原序列</button>
+  </div>
+ </div>
+ <output id="pacsStatus" role="status"></output>
+</dialog>
+<dialog id="mediaDialog"><button id="closeMedia">关闭</button><h3>本次导入核对</h3>
+<div id="mediaSummary"></div><div id="mediaRows"></div>
+<p>仅统计所选文件。无法据此确认医院导出是否完整。三维重建要求层位连续，二维图像请在影像清单查看。</p></dialog>
+<section id="case" hidden>
+<div class="toolbar">
+<button id="volOpen" class="primary">三平面 · 3D</button><button id="replace">换一组</button><button id="pacsStore">传至 PACS</button>
+<label>检查 <select id="study"></select></label>
+<label>A 序列 <select id="series"></select></label>
+<label>B 厂商 <select id="other"></select></label>
+<label id="attestB" hidden><input id="confirmB" type="checkbox">已核实同次独立厂商序列</label>
+<label class="method">C 处理 <select id="method"><option value="base">3×3 高斯平滑 · 传统</option></select></label>
+<label id="attestT1" hidden><input id="confirmT1" type="checkbox">已核实脑平扫 T1 幅度像</label>
+</div>
+<div class="context"><span id="geometry"></span><span id="bNote"></span><span id="summary"></span></div>
+<div id="display" class="grid"></div>
+<div class="bar primaryBar">
+<button id="prev" title="上一层">‹</button><label>层 <output id="layer">—</output><input type="range" min="1" max="1" value="1" id="slice" aria-label="层号"></label><button id="next" title="下一层">›</button>
+<label>缩放 <output id="percent">100%</output><input type="range" min="50" max="600" step="5" value="100" id="zoom"></label>
+<button id="fit">适配</button><button id="soloSource" aria-pressed="false">单看原片</button><button id="blink" aria-pressed="false">闪烁对照</button><button id="recompute">重算本层</button></div>
+<div class="bar">
+<label>窗宽 <input id="width" type="number" min="0.001" step="any"></label>
+<label>窗位 <input id="center" type="number" step="any"></label>
+<select id="windowSet" aria-label="切换原片窗宽窗位" hidden></select><button id="sourceWindow">原窗</button><button id="autoWindow">全幅窗</button>
+<label>差异 <select id="diff"><option value="abs">绝对值</option><option value="signed">有符号</option></select></label>
+<label>增益 <select id="gain"><option>1</option><option>4</option><option selected>10</option><option>25</option><option>50</option><option>100</option></select>×</label>
+<output id="probe">悬停查看像素值</output>
+</div>
+<div class="status"><span id="status" role="status"></span><output id="proof"></output></div>
+</section>
+<div id="notice" role="alert" hidden></div>
+</main>
+<dialog id="centerDialog">
+ <div id="deskBar"><b>影像清单</b><span class="warn">科研调阅 · 禁止诊断</span>
+  <div class="segmented"><button data-hang="1">单窗</button><button data-hang="2">双窗</button><button data-hang="4">四窗</button></div>
+  <button id="deskSync" aria-pressed="false">同位联动</button>
+  <button id="deskCine">▶ 播放</button><button id="deskPrint">打印视图</button>
+  <button id="deskClose">返回工作台</button>
+ </div>
+ <div id="deskBody" data-workspace="local">
+  <aside id="deskList">
+   <div class="group"><h4>本次调阅 <small id="deskTotal"></small></h4>
+   <div class="toolgrid"><button id="deskFiles">追加文件</button><button id="deskFolder">追加目录</button></div>
+   <button id="deskPacs" hidden>从 PACS 追加序列</button>
+   <input type="file" multiple hidden id="deskInput"><input type="file" multiple webkitdirectory hidden id="deskDir">
+   <div class="pair"><select id="deskMod" aria-label="模态筛选"><option value="">全部模态</option></select>
+   <select id="deskFilter" aria-label="进度筛选"><option value="">全部状态</option><option>待阅</option><option>阅中</option><option>已阅</option><option>待复核</option></select></div>
+   <div id="deskNotice" role="status"></div>
+   <details id="deskHistory" hidden><summary>追加记录</summary><div id="deskReceipts"></div></details></div>
+   <div id="deskItems"></div>
+  </aside>
+  <section id="deskArea">
+   <div id="deskOps">
+    <button id="deskFlip">左右翻转</button><button id="deskUp">上下翻转</button><button id="deskRotate">顺转 90°</button><button id="deskInverse">反色</button><button id="deskReset">复位</button>
+    <button id="deskMeasure" aria-pressed="false">两点测距</button><button id="deskErase">清除此帧测距</button><button id="deskPin">☆ 记一帧</button><button id="deskJump">回关键帧</button>
+    <select id="deskStatus" aria-label="当前序列状态"><option>待阅</option><option>阅中</option><option>已阅</option><option>待复核</option></select>
+    <button id="deskLaunch" class="primary">打开三平面</button>
+   </div>
+   <div id="deskGrid"></div>
+   <div id="deskFooter"><button id="deskPrev">‹</button><input id="deskSlice" type="range" min="1" value="1" aria-label="清单帧"><button id="deskNext">›</button><output id="deskIndex"></output><button id="deskLengths">导出测距</button><button id="deskExport">导出清单</button></div>
+   <div id="deskHint"></div>
+  </section>
+ </div>
+</dialog>
+<dialog id="manual"><button id="closeHelp">关闭</button>
+<h2>阅片操作 · 开源版 0.0.1</h2>
+<p>「影像清单」可追加已去标识的多组 DICOM 和二维参考图。先选窗，再选序列。滚轮翻片，Shift 加滚轮缩放，拖动平移，右拖调 CT / MR 窗。清单可记关键帧、打印和导出状态。不同检查并列不代表同一患者。</p>
+<p>「三维观察」中，平滑曲面会改变轮廓，体素边界可查看离散表面。选「同角度查看原始 CT 容积」核对源强度。增强血管与骨预设不自动鉴别血管。原始 CT 容积为有色示意，不能用于测量。分割结果和原始强度分别核查，三张切面保留灰阶。</p>
+<p>双击第四窗放大。左键旋转，右键平移，滚轮缩放。Shift 点击反查原片，聚焦十字点改变旋转中心。展开光照、视角与剖切，可沿网格从六向切入并撤销。剖切不改变分割和导出。平滑 STL 单独导出，仅供内部展示，勿用于定量、打印或手术。</p>
+<p>「重建」提供厚层投影、双斜位、手动折线 CPR、容积再现和裁剪。三维图按 Shift 点击定位。厚层只显示原片强度，标注回到单层。「建模」以当前十字线为种子提取区域。裁剪框限制三维显示与区域提取，不裁掉已存修订层。</p>
+<p>进入三平面会开始计时，切到后台会暂停。点击「继续」恢复。完成后在「交接」保存进度，原片另存。进度包含文字和分割，请保存在受控位置。先打开完全相同的原片，再恢复进度。</p>
+<p>在「随访」中导入同一人的另一次去标识检查，检查配准前后对照。形变对照可能掩盖变化，请核对原图。</p>
+<p>「器官」默认保留三张灰阶切面。需要时用「轮廓」或「淡填充」核对当前一项。三维「透视选中」会淡化遮挡结构，不能据此判断前后关系。Shift 点击三维模型选择，点「素色」恢复。可导入与原图同网格的多标签 NIfTI，也可用建模层逐次合入。请在退出前导出修订。</p>
+<p>「标注」可画框、椭圆、箭头或自由勾画。选中文字后在右栏命名并回车。角度依次点击端点、顶点、端点。K 记录关键图。点击记录定位后拖动端点或平移。「建模」能复制单个分割并用画笔修订。按住空格暂时隐藏切面叠加。返回「显示」切回原有图层。</p>
+<p>「院端调片」仅用于已授权并完成身份控制的同源 HTTPS 测试网关。提交原序列会传完整文件头。SEG 仅传单个二值区域及来源引用，矢量标注随进度包保存。未经审核切勿处理个人信息。离线打开不传图。</p><p>选择序列后点「三平面 · 3D」。点击定位、滚轮翻层、Shift + 滚轮缩放、右拖调窗、双击放大单窗。空格按住看原片。Q 定位，P 平移，W 调窗，D 测距，R 选区。三维窗口拖动旋转，滚轮缩放。斜位沿采集坐标正交重排。ROI 标准差以总体计算，不含填充值。</p>
+<p>导入结果前自行核对同一病例和强度标度。仅接受单体积小端 NIfTI-1、毫米单位与正交 sform。网格可一致但组织仍可能错位。未加载结果时对照为逐采集层高斯平滑。CSV 可包含标注说明或操作记录，PNG 包含像素与标记。仅导出已去标识资料。</p>
+<ol>
+<li>仅选合规去标识文件。程序不会显示姓名、编号、路径或原始描述。不能自动识别像素内的文字，导入前请人工检查。</li>
+<li>可选择整盘目录或其 ZIP。支持常见 CT / MR 单帧和带空间信息的增强多帧，部分 RLE、JPEG、JPEG-LS、JPEG 2000。二维图在影像清单查看。请看「导入核对」确认实际载入范围。换组或清空会撤销计算并移走旧片。</li>
+<li>按检查和序列分组。层号按图像原点沿法向的投影递增，括号中为原实例号。L 左、R 右、A 前、P 后、H 头、F 足。各图保持物理纵横比。</li>
+<li>滚轮或方向键翻层，Shift 加滚轮缩放，拖动平移，双击复位。窗宽窗位作用于原网格。按住空格查看处理前，松开恢复。闪烁每 0.8 秒切换，再按停止。</li>
+<li>B 需来自同次检查的独立厂商序列。先核实来源再勾选。仅核对标识和整组几何，不校正运动或验证组织对应关系。</li>
+<li>传统基线对有效邻域按 [1,2,1] 的二维乘积加权，边缘重新归一化。可能模糊细节。差异显示 C 减输入，暖色增加、蓝色降低。差异大小不代表改善。</li>
+</ol><details><summary>组件与许可</summary><p>Offline DICOM Viewer · 0.0.1　源代码遵循 MIT 许可。第三方组件的许可分别列出。</p><pre>__LICENSE__</pre><pre>dicom-parser 1.8.21
+__NOTICE__
+
+fflate 0.8.2
+__FFLATE__
+
+This software is based in part on the work of the Independent JPEG Group.
+__CODEC_NOTICES__</pre></details>
+</dialog>
+<script type="application/octet-stream" id="dicomCodec">__CODEC__</script>
+<script>__SCRIPT__</script>
+</body></html>

@@ -1,0 +1,24 @@
+{
+  "name": "offline-dicom-viewer",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "dicom-parser": "1.8.21"
+  },
+  "devDependencies": {
+    "@types/node": "22.15.30",
+    "dcmjs-codecs": "0.0.8",
+    "esbuild": "0.25.12",
+    "fflate": "0.8.2",
+    "playwright-core": "1.65.2",
+    "typescript": "5.9.3"
+  },
+  "license": "MIT",
+  "scripts": {
+    "build": "node --experimental-strip-types scripts/build.ts",
+    "test": "bash scripts/verify.sh --local-only"
+  },
+  "description": "Offline DICOM and NIfTI viewer with multiplanar reconstruction and volume rendering",
+  "repository": "github:Magicalliuning/offline-dicom-viewer"
+}
